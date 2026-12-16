@@ -292,18 +292,23 @@ public class SdtSprite implements Renderable
 		
 		try
 		{
-			// Check to see if the model exists on disk
-			String fileName = sdt3d.AppFrame.findFile(spritePath);
+			// Explicit model URLs must not be prefixed with the configured JAR path.
+			String fileName = (spritePath.startsWith("file:") || spritePath.startsWith("jar:"))
+					? spritePath : sdt3d.AppFrame.findFile(spritePath);
 			String url = fileName;
 
 			// If not check the jar file.
 			if (fileName == null)
 			{
+				String prefix = sdt3d.AppFrame.MODEL_JAR_FILE_PATH;
+				if (prefix == null || prefix.isEmpty())
+					return null;
+
 				// Check to see if it is a model in a jar file
-				String jarFile[] = sdt3d.AppFrame.MODEL_JAR_FILE_PATH.split("jar:file:",2);
+				String jarFile[] = prefix.split("jar:file:",2);
 				if (jarFile.length == 2)
 				{
-					String jarFilePath = jarFile[1].replace("!","");
+					String jarFilePath = jarFile[1].replaceFirst("!/?$", "");
 					File modelJarFile = new File(jarFilePath);
 					if (!modelJarFile.exists())
 					{
@@ -314,7 +319,8 @@ public class SdtSprite implements Renderable
 					}
 				}
 				
-				url = sdt3d.AppFrame.MODEL_JAR_FILE_PATH + spritePath;
+				url = prefix + (prefix.endsWith("/") ? "" : "/")
+						+ spritePath.replaceFirst("^/+", "");
 			}
 			
 			// Load the model
