@@ -361,20 +361,27 @@ public class DisplayListRenderer
 
 	public static Optional<URL> findLocalTextureFile(String modelFileName, String textureFileName, boolean debug)
 	{
-		// Get path to local textureFileName from model path
-		Path modelFilePath = FileSystems.getDefault().getPath(modelFileName);
-		String textureFilePath = modelFilePath.getParent() + File.separator + textureFileName;
-		
-		File textureFile = new File(textureFilePath);
-		if (textureFile.exists())
+		try
 		{
-			try {
-				return Optional.of(ResourceRetriever.getResourceAsUrl(textureFilePath.replaceAll("#", "%23")));
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
+			// OpenFlight models store a URL; other loaders may store a filesystem path.
+			Path modelPath = modelFileName.startsWith("file:")
+					? new File(new java.net.URI(modelFileName)).toPath()
+					: FileSystems.getDefault().getPath(modelFileName);
+			Path parent = modelPath.toAbsolutePath().getParent();
+			if (parent == null)
+				return Optional.empty();
+
+			Path texturePath = parent.resolve(textureFileName.replace('\\', '/'));
+			File textureFile = texturePath.toFile();
+			if (textureFile.isFile())
+				return Optional.of(textureFile.toURI().toURL());
 		}
-		
+		catch (IOException | URISyntaxException | IllegalArgumentException e)
+		{
+			if (debug)
+				LoggerExt.warningWithFineThrowable(e);
+		}
+
 		return Optional.empty();
 	}
 	
@@ -425,6 +432,10 @@ public class DisplayListRenderer
 
 		if (jarInd == -1)
 		{
+			// Preserve the palette's relative path before trying the legacy basename.
+			Optional<URL> result = findLocalTextureFile(file, textureFileName, debug);
+			if (result.isPresent())
+				return result;
 			return findLocalTextureFile(file, strippedTextureFileName, debug);
 		}
 		

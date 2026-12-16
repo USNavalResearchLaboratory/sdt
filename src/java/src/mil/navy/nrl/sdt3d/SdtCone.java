@@ -242,12 +242,22 @@ public class SdtCone extends SdtSymbol
 				currentWidth = (getWidth() * this.getScale());
 			}
 		}		
+        // TBD - FUTURE
+        // The commented lines here are code to create an elliptical cone instead of circular
+        // 1. Save the current matrix state so other objects aren't skewed
+        // dc.getGL().getGL2().glPushMatrix();
+        // 2. Apply a skew scaling (before call to gluCylinder
+        //dc.getGL().getGL2().glScalef(scaleX, scaleY, scaleZ);
+        
 		GLUquadric quadric = dc.getGLU().gluNewQuadric();
 		dc.getGLU().gluQuadricDrawStyle(quadric, GLU.GLU_FILL);
 		dc.getGLU().gluCylinder(quadric, 0, currentWidth, currentHeight, 30, 30);
 		gl.glTranslated(0, 0, currentHeight);
 		dc.getGLU().gluDisk(quadric, 0d, currentWidth, 30, 30);
 		dc.getGLU().gluDeleteQuadric(quadric);
+        
+        // 3. Restore the original matrix state
+        //dc.getGL().getGL2().glPopMatrix();
 		
 	}
 		

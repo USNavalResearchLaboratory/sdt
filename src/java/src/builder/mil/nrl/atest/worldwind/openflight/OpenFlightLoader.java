@@ -69,6 +69,11 @@ public class OpenFlightLoader implements iLoader
 
 		final OpenFlightFile flt = new OpenFlightFile();
 
+		// SDT's file search returns filesystem paths, whereas the loaders expect URLs.
+		File sourceFile = new File(source);
+		if (sourceFile.isFile())
+			source = sourceFile.toURI().toASCIIString();
+
 		Model model;
 		try (InputStream inputStream = openSource(source))
 		{

@@ -2,6 +2,7 @@ package builder.mil.nrl.atest.worldwind.openflight;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 import builder.mil.nrl.atest.worldwind.jogl.DisplayListRenderer;
@@ -16,6 +17,7 @@ import builder.mil.nrl.atest.worldwind.jogl.DisplayListRenderer;
  */
 public class OpenFlightFile
 {
+	private static final Logger log = Logger.getLogger(OpenFlightFile.class.getName());
 
 	private List<Face> faces;
 
@@ -81,7 +83,12 @@ public class OpenFlightFile
 	public void removeUnwantedTextures(String source)
 	{
 		texturePalettes = texturePalettes.stream()
-				.filter(texPalette -> doesTextureExist(source, texPalette.getFileName()))
+				.filter(texPalette -> {
+					boolean found = doesTextureExist(source, texPalette.getFileName());
+					if (!found)
+						log.warning("Missing texture " + texPalette.getFileName() + " for " + source);
+					return found;
+				})
 				.collect(Collectors.toList());
 
 		// The number of faces is important. We must set faces that we do not want to
@@ -91,6 +98,8 @@ public class OpenFlightFile
 				.map(face -> face == null ? null : (texturePalettes.stream()
 						.anyMatch(texPalette -> texPalette.getIndex() == face.getTextureIndex()) ? face : null))
 				.collect(Collectors.toList());
+		if (faces.stream().noneMatch(face -> face != null))
+			log.warning("No renderable OpenFlight faces remain after texture filtering: " + source);
 	}
 
 
